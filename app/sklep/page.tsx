@@ -16,6 +16,16 @@ export default function Sklep() {
 
   const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
+  const pobierzZdjecieProduktu = (produkt: any) => {
+    if (typeof produkt?.image === "string" && produkt.image.trim()) return produkt.image;
+    if (typeof produkt?.zdjecie === "string" && produkt.zdjecie.trim()) return produkt.zdjecie;
+    if (Array.isArray(produkt?.images) && produkt.images.length > 0) return produkt.images[0];
+    if (Array.isArray(produkt?.zdjecia) && produkt.zdjecia.length > 0) return produkt.zdjecia[0];
+    if (typeof produkt?.metadata?.image === "string" && produkt.metadata.image.trim()) return produkt.metadata.image;
+    if (typeof produkt?.metadata?.zdjecie === "string" && produkt.metadata.zdjecie.trim()) return produkt.metadata.zdjecie;
+    return "";
+  };
+
   const sekcje = [
     { id: "e-commerce", nazwa: "E-COMMERCE" },
     { id: "wizytowka", nazwa: "WIZYTÓWKI" },
@@ -548,17 +558,41 @@ export default function Sklep() {
             overflow-wrap: normal;
           }
 
-          .product-description {
-            max-width: 620px;
+          .product-image-box {
+            width: 100%;
+            aspect-ratio: 16 / 10;
             margin: 0;
-            color: #5d5d5d;
-            text-transform: none;
-            font-size: 13px;
-            line-height: 1.55;
-            display: -webkit-box;
-            -webkit-line-clamp: 7;
-            -webkit-box-orient: vertical;
             overflow: hidden;
+            border: 1px solid var(--fb-line);
+            border-radius: 10px;
+            background:
+              linear-gradient(135deg, rgba(18,107,255,0.08), transparent 48%),
+              rgba(255,255,255,0.76);
+          }
+
+          .product-image {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: cover;
+            transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+          }
+
+          .product-card-flux:hover .product-image {
+            transform: scale(1.04);
+          }
+
+          .product-image-placeholder {
+            width: 100%;
+            height: 100%;
+            display: grid;
+            place-items: center;
+            padding: 18px;
+            color: #6f6f6f;
+            font-size: 11px;
+            font-weight: 950;
+            letter-spacing: 0.14em;
+            text-align: center;
           }
 
           .product-price {
@@ -1206,11 +1240,19 @@ export default function Sklep() {
                             <div>
                               <h3 className="product-title">{item.name}</h3>
 
-                              <p className="product-description">
-                                {item.description?.includes("||")
-                                  ? item.description.split("||")[1].trim()
-                                  : item.description || "Brak opisu dla wybranego modułu."}
-                              </p>
+                              <div className="product-image-box">
+                                {pobierzZdjecieProduktu(item) ? (
+                                  <img
+                                    src={pobierzZdjecieProduktu(item)}
+                                    alt={item.name}
+                                    className="product-image"
+                                  />
+                                ) : (
+                                  <div className="product-image-placeholder">
+                                    BRAK ZDJĘCIA PRODUKTU
+                                  </div>
+                                )}
+                              </div>
                             </div>
 
                             <div>

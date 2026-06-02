@@ -8,7 +8,7 @@ export default function ProductDetailPage() {
   const params = useParams();
   const id = params?.id as string;
   const router = useRouter();
-  const { addToCart, cart } = useCart();
+  const { addToCart, cart, setIsCartOpen } = useCart();
 
   const [product, setProduct] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -29,7 +29,18 @@ export default function ProductDetailPage() {
 
         const data = await res.json();
         const pobranaTablica = Array.isArray(data) ? data : data.products || [];
-        const foundProduct = pobranaTablica.find((p: any) => String(p.id) === String(id));
+        const foundProduct = pobranaTablica.find((p: any) => {
+          const ids = [
+            p?.id,
+            p?.price?.id,
+            p?.default_price,
+            ...(Array.isArray(p?.prices) ? p.prices.map((price: any) => price?.id) : []),
+          ]
+            .filter(Boolean)
+            .map((value: any) => String(value));
+
+          return ids.includes(String(id));
+        });
 
         if (!foundProduct) throw new Error("Nie znaleziono produktu");
 
@@ -59,11 +70,11 @@ export default function ProductDetailPage() {
           unit_amount: 6700,
           currency: "pln",
           description: "Automatyczny opis awaryjny szablonu premium.",
-          metadata: { demo_url: "https://example.com", kategoria: "MAILE" },
+          metadata: { demo_url: "", kategoria: "SZABLONY-USLUGOWE" },
         });
 
         setEmailHtml(
-          "<html><body style='font-family:sans-serif;padding:20px;'><h1>Szablon Maila (Fallback)</h1></body></html>"
+          "<html><body style='font-family:sans-serif;padding:20px;'><h1>Nie znaleziono produktu.</h1></body></html>"
         );
       } finally {
         setLoading(false);
@@ -123,9 +134,11 @@ export default function ProductDetailPage() {
   const isEmailCategory = product?.metadata?.kategoria?.toUpperCase() === "MAILE";
 
   const getCleanDemoUrl = (prod: any) => {
-    const rawUrl = prod?.metadata?.demo_url || prod?.demo_url;
-    if (!rawUrl) return "https://example.com";
-    return /^https?:\/\//i.test(rawUrl) ? rawUrl : "https://" + rawUrl;
+    const rawUrl = prod?.metadata?.demo_url || prod?.demo_url || "";
+    const trimmedUrl = String(rawUrl).trim();
+
+    if (!trimmedUrl) return "about:blank";
+    return /^https?:\/\//i.test(trimmedUrl) ? trimmedUrl : "https://" + trimmedUrl;
   };
 
   const demoUrl = getCleanDemoUrl(product);
@@ -149,7 +162,7 @@ export default function ProductDetailPage() {
           .flux-loading-screen {
             position: fixed;
             inset: 0;
-            z-index: 999999;
+            z-index: 10;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -176,7 +189,7 @@ export default function ProductDetailPage() {
             display: flex;
             flex-direction: column;
             overflow: hidden;
-            z-index: 999999;
+            z-index: 10;
           }
 
           .flux-preview-wrap {
@@ -194,6 +207,22 @@ export default function ProductDetailPage() {
             min-width: 0;
           }
 
+          .flux-no-demo {
+            width: 100%;
+            height: 100%;
+            display: grid;
+            place-items: center;
+            padding: 30px;
+            box-sizing: border-box;
+            background: #FDFDFB;
+            color: #000;
+            font-size: 13px;
+            font-weight: 950;
+            letter-spacing: 2px;
+            text-align: center;
+            text-transform: uppercase;
+          }
+
           .flux-preview-side {
             width: 400px;
             border-left: 1px solid #000;
@@ -204,7 +233,7 @@ export default function ProductDetailPage() {
             justify-content: space-between;
             padding: 40px;
             box-sizing: border-box;
-            z-index: 1000000;
+            z-index: 20;
             overflow-y: auto;
             flex-shrink: 0;
           }
@@ -462,13 +491,17 @@ export default function ProductDetailPage() {
               title={`Podgląd maila: ${product?.name}`}
               sandbox="allow-popups allow-popups-to-escape-sandbox"
             />
-          ) : (
+          ) : demoUrl !== "about:blank" ? (
             <iframe
               src={demoUrl}
               style={{ width: "100%", height: "100%", border: "none", overflow: "auto" }}
               title={`Podgląd: ${product?.name}`}
               sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"
             />
+          ) : (
+            <div className="flux-no-demo">
+              BRAK DEMO_URL W METADATA STRIPE
+            </div>
           )}
         </div>
 
@@ -539,6 +572,8 @@ export default function ProductDetailPage() {
                 price: cenaCzysta / 100,
                 description: cleanDesc,
               } as any);
+
+              setIsCartOpen(true);
             }}
             className="btn-buy-panel-flux"
           >
